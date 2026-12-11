@@ -1,0 +1,5 @@
+apiVersion: v2
+name: django-app-argocd
+description: Argo CD Application and optional Repository secret for django-app
+type: application
+version: 0.1.0

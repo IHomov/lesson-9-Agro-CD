@@ -1,0 +1,43 @@
+controller:
+  serviceAccount:
+    create: true
+    name: jenkins
+  installPlugins:
+    - kubernetes:4279.v27a_14a_8a_c767
+    - workflow-aggregator:600.vb_5772654789b_
+    - git:5.2.2
+    - credentials-binding:657.v2b_192413587b_
+  admin:
+    username: admin
+  serviceType: ClusterIP
+  resources:
+    requests:
+      cpu: "250m"
+      memory: "512Mi"
+    limits:
+      cpu: "1000m"
+      memory: "1536Mi"
+  persistence:
+    enabled: false
+
+agent:
+  enabled: true
+  serviceAccount:
+    create: false
+    name: jenkins
+  podTemplates:
+    kaniko-git:
+      name: kaniko-git
+      label: kaniko-git
+      serviceAccount: jenkins
+      containers:
+        - name: kaniko
+          image: gcr.io/kaniko-project/executor:debug
+          command:
+            - /busybox/cat
+          tty: true
+        - name: git
+          image: alpine/git:latest
+          command:
+            - /bin/cat
+          tty: true
