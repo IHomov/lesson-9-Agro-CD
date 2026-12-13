@@ -39,3 +39,9 @@ resource "helm_release" "jenkins" {
     kubernetes_namespace.jenkins
   ]
 }
+
+resource "kubernetes_namespace" "jenkins" {
+  metadata {
+    name = var.namespace
+  }
+}
