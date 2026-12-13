@@ -1,0 +1,49 @@
+# Local .terraform directories
+**/.terraform/*
+
+# .tfstate files
+*.tfstate
+*.tfstate.*
+
+# Crash log files
+crash.log
+crash.*.log
+
+# Exclude all .tfvars files, except those specially excluded
+*.tfvars
+*.tfvars.json
+# override.tfvars.json
+
+# Ignore override files as they are usually used for local development
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Include overridden files you wish to add to version control
+# !override.tf
+# !override.tf.json
+
+# Include tfplan files to ignore the plan output of command line
+*.tfplan*
+
+# Ignore CLI configuration files
+.terraformrc
+terraform.rc
+
+# Python / Django
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.env
+.env.*
+!.env.example
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

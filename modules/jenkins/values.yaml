@@ -3,10 +3,10 @@ controller:
     create: true
     name: jenkins
   installPlugins:
-    - kubernetes:4279.v27a_14a_8a_c767
-    - workflow-aggregator:600.vb_5772654789b_
-    - git:5.2.2
-    - credentials-binding:657.v2b_192413587b_
+    - kubernetes
+    - workflow-aggregator
+    - git
+    - credentials-binding
   admin:
     username: admin
   serviceType: ClusterIP

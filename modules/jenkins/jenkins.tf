@@ -11,19 +11,15 @@ resource "helm_release" "jenkins" {
     [file("${path.module}/values.yaml")],
     [
       yamlencode({
-        controller = merge(
-          {
-            serviceAccount = {
-              name = var.service_account_name
-            }
-          },
-          var.admin_password != "" ? {
-            admin = {
-              username = "admin"
-              password = var.admin_password
-            }
-          } : {}
-        )
+        controller = {
+          serviceAccount = {
+            name = var.service_account_name
+          }
+          JCasC = {
+            enabled       = false
+            defaultConfig = ""
+          }
+        }
         agent = {
           podTemplates = {
             "kaniko-git" = {
