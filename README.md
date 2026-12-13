@@ -1,32 +1,54 @@
-# End-to-End GitOps CI/CD Pipeline: Jenkins, Kaniko, Amazon ECR, Helm & Argo CD
+# Django App — CI/CD з Jenkins, ECR та GitOps через Argo CD (AWS EKS)
+Проєкт демонструє повний цикл доставки Django-застосунку в кластер Amazon EKS (us-west-2): збірку контейнера у pod-агенті Jenkins (Kaniko), збереження образу в Amazon ECR, автоматичне оновлення тегу в Helm-чарті в Git-репозиторії та синхронізацію стану кластера через Argo CD.
 
-Автоматизований цикл збірки, доставки та GitOps-розгортання Django-застосунку (`django-app`) в Amazon EKS із використанням Jenkins (pod-агенти на базі Kubernetes), Kaniko, Amazon ECR, Helm та Argo CD[cite: 5, 6, 9].
+## Архітектура та компоненти
+Інфраструктура (Terraform): VPC/мережа, кластер EKS (us-west-2), worker-ноди, репозиторій ECR (django-app) та модуль розгортання Jenkins (modules/jenkins).
 
-## Архітектура та стек
 
-* **CI / Збірка образу:** Jenkins із Kubernetes pod-агентом (контейнери `kaniko`, `git`, `jnlp`) та Kaniko для збірки Docker-образу без Docker-in-Docker
-* **Реєстр контейнерів:** Amazon ECR (`578417824941.dkr.ecr.us-west-2.amazonaws.com/django-app`)[cite: 6]
-* **GitOps та CD:** GitHub репозиторій (`IHomov/lesson-9-Agro-CD`, гілка `lesson-8-9`), Helm chart у `charts/django-app` та Argo CD
-* **Інфраструктура та кластер:** Terraform (`backend.tf`, `main.tf`, `outputs.tf`, `modules/`) та Amazon EKS (`us-west-2`, namespace `default`)
-* **Застосунок:** Django-сервіс із health-ендпоінтами `/health/` та `/healthz/`, що повертають JSON `{"status": "ok", "service": "django-app"}`[cite: 3]
+* **CI (Jenkins):** запуск збірок у Kubernetes pod-агентах (kaniko, git, jnlp), збірка та пуш Docker-образу в ECR (578417824941.dkr.ecr.us-west-2.amazonaws.com/django-app), коміт нового image.tag у charts/django-app/values.yaml у гілці lesson-8-9 через github-pat.
 
-## Що було реалізовано та налаштовано
+* **GitOps & CD (Argo CD + Helm):** відстеження репозиторію IHomov/lesson-9-Agro-CD (гілка lesson-8-9, шлях charts/django-app) та автоматичне/ручне розгортання застосунку django-app у кластері.
 
-1. **Налаштування Jenkins та доступів до GitHub**
-   * Підготовлено декларативний пайплайн з pod-агентом (`kaniko`, `git`, `jnlp`).
-   * Налаштовано credentials `github-pat` з типом **Username with password**, **Scope: Global** та правами на запис у GitOps-репозиторій для автоматичного оновлення маніфестів.
+* **Застосунок:** Django-сервіс із health-ендпоінтом /healthz/, який повертає {"status": "ok", "service": "django-app"}.
 
-2. **Збірка та публікація образу (Build #10)**
-   * Під час виконання пайплайну `#10` Kaniko зібрав образ та запушив його в Amazon ECR під тегом `build-10-8fd8bb3` (`578417824941.dkr.ecr.us-west-2.amazonaws.com/django-app:build-10-8fd8bb3`).
+## Як застосувати Terraform
+* Перейди до кореневої директорії проєкту та перевір файли конфігурації (backend.tf, main.tf, outputs.tf, modules/).
 
-3. **Оновлення GitOps-маніфестів та синхронізація в Argo CD**
-   * Пайплайн автоматично оновив `image.tag` на `"build-10-8fd8bb3"` у файлі `charts/django-app/values.yaml` у гілці `lesson-8-9` та створив коміт від `Jenkins CI` (`b4ecd30`: `chore: update django-app image tag to build-10-8fd8bb3`)[cite: 5, 6].
-   * Argo CD підхопив зміни з Git та синхронізував стан застосунку в кластері (`Synced` / `Healthy`).
+* Ініціалізуй Terraform (за потреби з переналаштуванням або міграцією бекенда):
 
-4. **Перевірка роботи застосунку в EKS**
-   * Перевірено стан поду `django-app-6849bddff7-vkjcm` у namespace `default` (`1/1 Running`) та сервісу `django-app` (`ClusterIP`, порт `80` -> `8000`)[cite: 1, 6].
-   * Через `kubectl port-forward svc/django-app -n default 8080:80` перевірено ендпоінт `/healthz/` — отримано відповідь `200 OK` з тілом `{"status": "ok", "service": "django-app"}` (кореневий шлях `/` повертає `404 Not Found`, оскільки в `urls.py` визначені лише `/health/` та `/healthz/`)[cite: 1, 2, 3].
+* виконай terraform init або terraform init -reconfigure (якщо змінювався backend).
 
-## Очищення хмарних ресурсів
+* Перевір план і розгорни інфраструктуру в регіоні us-west-2 через terraform plan та terraform apply.
 
-Після перевірки роботи пайплайну та кластера інфраструктура видаляється через Terraform (`terraform plan -destroy` та `terraform destroy`) з обов'язковою перевіркою активних ресурсів у консолі AWS (зокрема EC2 / EKS / ECR / NAT / балансувальників), щоб уникнути зайвих витрат[cite: 7, 8, 9].
+* Онови kubeconfig для роботи з кластером EKS через kubectl:
+
+* aws eks update-kubeconfig --region us-west-2 --name <назва_екс_кластера>
+
+## Як перевірити Jenkins job
+* Відкрий веб-інтерфейс Jenkins (розгорнутий у кластері через modules/jenkins) і перейди до job'и збірки та доставки django-app.
+
+* Запусти збірку вручну (Build Now) або через зміну в репозиторії та простеж виконання етапів у pod-агенті:
+
+* збірка образу Django через Kaniko;
+
+* пуш образу в Amazon ECR (578417824941.dkr.ecr.us-west-2.amazonaws.com/django-app, наприклад тег build-10-8fd8bb3);
+
+* оновлення поля image.tag у charts/django-app/values.yaml у гілці lesson-8-9 репозиторію IHomov/lesson-9-Agro-CD від імені Jenkins CI з використанням github-pat.
+
+* Переконайся, що збірка завершилась зі статусом Success і в консольному лозі немає помилок авторизації, пушу в ECR чи пушу в GitHub.
+
+## Як побачити результат в Argo CD
+* Відкрий інтерфейс Argo CD та знайди застосунок django-app (налаштований на репозиторій IHomov/lesson-9-Agro-CD, гілку lesson-8-9 та директорію charts/django-app).
+
+* Переконайся, що Argo CD підхопив свіжий коміт із новим тегом образа (build-10-8fd8bb3), а статуси застосунку — Synced та Healthy.
+
+* Перевір поди, сервіс і health-ендпоінт застосунку у кластері командами kubectl get pods -n default, kubectl get svc django-app -n default та kubectl port-forward svc/django-app -n default 8080:80.
+
+* Відкрий у браузері або запитай через curl / Invoke-RestMethod адресу http://localhost:8080/healthz/ — у відповідь має повернутися статус 200 OK та JSON {"status": "ok", "service": "django-app"}.
+
+## Очищення ресурсів (Teardown)
+Щоб уникнути зайвих витрат в AWS після завершення роботи:
+
+* Видали ресурси Terraform (terraform destroy), а за потреби вручну очисти та видали бакет стейту S3, таблицю DynamoDB та образи/репозиторій ECR (django-app).
+
+* Перевір у консолі AWS (us-west-2 та інші регіони), що не залишилось активних EC2-інстансів, Load Balancer, NAT Gateway, томів EBS чи кластерів EKS.
