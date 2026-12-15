@@ -67,13 +67,15 @@ spec:
             sh '''
               set -e
               IMAGE_TAG=$(cat image_tag.txt)
+              CLEAN_REPO_URL=${GIT_REPO_URL#https://}
+
               git config user.name "Jenkins CI"
               git config user.email "jenkins-ci@example.com"
 
               sed -i "s/tag:.*/tag: \\"${IMAGE_TAG}\\"/" "${VALUES_FILE}"
               git add "${VALUES_FILE}"
               git commit -m "ci: update django-app image tag to ${IMAGE_TAG}"
-              git push "https://${GIT_TOKEN}@github.com/IHomov/lesson-9-Agro-CD.git" "HEAD:${GIT_BRANCH}"
+              git push "https://${GIT_TOKEN}@${CLEAN_REPO_URL}" "HEAD:${GIT_BRANCH}"
             '''
           }
         }
