@@ -52,3 +52,16 @@
 * Видали ресурси Terraform (terraform destroy), а за потреби вручну очисти та видали бакет стейту S3, таблицю DynamoDB та образи/репозиторій ECR (django-app).
 
 * Перевір у консолі AWS (us-west-2 та інші регіони), що не залишилось активних EC2-інстансів, Load Balancer, NAT Gateway, томів EBS чи кластерів EKS.
+
+## Схема CI/CD
+
+```mermaid
+flowchart LR
+    Git[GitHub Repo<br/>IHomov/lesson-9-Agro-CD] -->|Webhook / Build Now| Jenkins[Jenkins Pod<br/>kaniko + git]
+    Jenkins -->|Push image: build-N-sha| ECR[Amazon ECR<br/>django-app]
+    Jenkins -->|Commit new image.tag<br/>values.yaml| Git
+    ArgoCD[Argo CD<br/>GitOps Sync] -->|Watch branch lesson-8-9<br/>charts/django-app| Git
+    ArgoCD -->|Deploy & Self-Heal| EKS[Amazon EKS<br/>django-app pod]
+
+
+

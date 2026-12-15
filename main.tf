@@ -80,6 +80,9 @@ module "eks" {
 module "jenkins" {
   source = "./modules/jenkins"
 
+  oidc_provider_arn = module.eks.oidc_provider_arn
+  oidc_provider_url = module.eks.oidc_provider_url
+
   depends_on = [
     module.eks
   ]

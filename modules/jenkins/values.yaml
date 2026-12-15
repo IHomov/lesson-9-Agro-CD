@@ -18,7 +18,8 @@ controller:
       cpu: "1000m"
       memory: "1536Mi"
   persistence:
-    enabled: false
+    enabled: true
+    size: 10Gi
 
 agent:
   enabled: true
